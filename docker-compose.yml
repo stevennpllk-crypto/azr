@@ -1,0 +1,15 @@
+services:
+  android:
+    image: budtmo/docker-android:emulator_14.0
+    container_name: sahaba-android
+    restart: unless-stopped
+    ports:
+      - "127.0.0.1:5554:5554"
+      - "127.0.0.1:5555:5555"
+      - "127.0.0.1:6080:6080"
+    environment:
+      EMULATOR_DEVICE: "Samsung Galaxy S10"
+      WEB_VNC: "true"
+    devices:
+      - "/dev/kvm:/dev/kvm"
+    shm_size: 2gb

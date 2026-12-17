@@ -1,0 +1,16 @@
+android-lab.example.com {
+	encode zstd gzip
+
+	@chatgpt path /api/ai/* /openapi/chatgpt-actions.yaml
+	handle @chatgpt {
+		reverse_proxy 127.0.0.1:3000
+	}
+
+	handle {
+		basic_auth {
+			operator REPLACE_WITH_CADDY_PASSWORD_HASH
+		}
+
+		reverse_proxy 127.0.0.1:3000
+	}
+}

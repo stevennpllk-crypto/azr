@@ -1,0 +1,934 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#111827">
+  <title>سحابة — مختبر تطبيقات Android</title>
+  <link rel="icon" href="data:,">
+  <style>
+    :root {
+      color-scheme: light;
+      --ink: #172033;
+      --muted: #8290a5;
+      --line: #e8edf3;
+      --canvas: #f5f7fa;
+      --purple: #7047eb;
+      --purple-dark: #5932d2;
+      --mint: #28c6a4;
+      --red: #ef6670;
+      --amber: #f2ad4b;
+      --mono: "DM Mono", monospace;
+      --sans: "IBM Plex Sans Arabic", sans-serif;
+    }
+
+    * { box-sizing: border-box; }
+    body { margin: 0; background: var(--canvas); color: var(--ink); font-family: var(--sans); font-size: 14px; }
+    button, input, select { font: inherit; }
+    button { cursor: pointer; }
+    .app { display: grid; grid-template-columns: 248px minmax(0, 1fr); min-height: 100vh; }
+
+    .sidebar {
+      position: sticky; top: 0; height: 100vh; padding: 26px 17px 18px;
+      display: flex; flex-direction: column; color: #d3d9e8;
+      background: #111827; border-left: 1px solid #252e40;
+    }
+    .brand { display: flex; align-items: center; gap: 11px; padding: 0 10px 29px; }
+    .brand-mark { width: 35px; height: 35px; display: grid; place-items: center; border-radius: 12px; color: white; background: linear-gradient(145deg, #a18bff, #7047eb); box-shadow: 0 5px 16px #7047eb55; }
+    .brand-name { color: #fff; font-weight: 700; font-size: 19px; letter-spacing: -.5px; }
+    .brand-name span { color: #9c87ff; }
+    .workspace { margin: 0 3px 26px; padding: 11px 12px; display: flex; align-items: center; gap: 10px; border: 1px solid #2c3548; border-radius: 10px; background: #1b2434; }
+    .workspace-icon { display: grid; place-items: center; width: 31px; height: 31px; border-radius: 8px; background: #3a315b; color: #c6baff; font-weight: 700; }
+    .workspace small, .workspace strong { display: block; }
+    .workspace small { color: #8995a8; font-size: 10px; margin-bottom: 2px; }
+    .workspace strong { color: #f3f5fa; font-size: 12px; font-weight: 600; }
+    .nav-label { padding: 0 12px 9px; color: #6f7a8e; font-size: 10px; font-weight: 700; letter-spacing: .8px; }
+    .nav { display: grid; gap: 4px; }
+    .nav-item { width: 100%; color: #a7b0c1; text-decoration: none; display: flex; align-items: center; gap: 12px; padding: 11px 12px; border: 0; border-radius: 9px; background: transparent; text-align: right; transition: .18s ease; }
+    .nav-item svg { width: 18px; height: 18px; opacity: .8; }
+    .nav-item:hover { color: #fff; background: #1d2738; }
+    .nav-item.active { color: #fff; background: #34285c; box-shadow: inset -2px 0 #9e86ff; }
+    .nav-item.active svg { color: #ac9aff; opacity: 1; }
+    .nav-badge { margin-right: auto; padding: 2px 7px; color: #a99aff; background: #493a79; border-radius: 20px; font-size: 10px; }
+    .sidebar-spacer { flex: 1; }
+    .usage { padding: 14px; margin: 0 3px 18px; background: #1b2434; border: 1px solid #2b3548; border-radius: 11px; }
+    .usage-head { display: flex; align-items: center; justify-content: space-between; color: #e4e9f3; font-size: 11px; }
+    .usage-head span:last-child { color: #929db0; }
+    .usage-bar { height: 5px; margin: 11px 0 7px; background: #323c4e; border-radius: 10px; overflow: hidden; }
+    .usage-bar span { display: block; width: 63%; height: 100%; border-radius: inherit; background: linear-gradient(90deg, #8b70ff, #bbaeff); }
+    .usage small { color: #7e899c; font-size: 10px; }
+    .profile { display: flex; align-items: center; gap: 10px; padding: 12px 9px 0; border-top: 1px solid #293345; }
+    .avatar { width: 33px; height: 33px; display: grid; place-items: center; color: white; background: linear-gradient(135deg,#d48775,#7047eb); border-radius: 50%; font-size: 12px; font-weight: 700; }
+    .profile strong { display: block; color: #e8edf6; font-size: 11px; }
+    .profile small { display: block; color: #8590a2; font-size: 10px; }
+    .profile button { margin-right: auto; border: 0; color: #8490a2; background: transparent; }
+
+    .main { min-width: 0; }
+    .topbar { height: 71px; display: flex; align-items: center; justify-content: space-between; padding: 0 34px; background: #fff; border-bottom: 1px solid var(--line); }
+    .breadcrumbs { display: flex; align-items: center; gap: 10px; color: #8995a7; font-size: 12px; }
+    .breadcrumbs strong { color: #28334a; font-weight: 600; }
+    .top-actions { display: flex; align-items: center; gap: 12px; }
+    .icon-button { position: relative; width: 36px; height: 36px; display: grid; place-items: center; border: 1px solid transparent; border-radius: 9px; color: #718098; background: transparent; }
+    .icon-button:hover { border-color: var(--line); background: #f8f9fc; }
+    .notification-dot { position: absolute; width: 6px; height: 6px; border: 1px solid white; border-radius: 50%; background: var(--red); top: 7px; left: 7px; }
+    .top-divider { height: 24px; width: 1px; background: var(--line); }
+    .help-link { color: #738098; text-decoration: none; font-size: 12px; }
+
+    .content { max-width: 1540px; margin: auto; padding: 28px 34px 38px; }
+    .page-heading { display: flex; justify-content: space-between; align-items: flex-start; margin-bottom: 22px; }
+    .page-heading h1 { margin: 0; font-size: 24px; letter-spacing: -.5px; }
+    .page-heading p { margin: 5px 0 0; color: var(--muted); font-size: 12px; }
+    .heading-actions { display: flex; gap: 9px; }
+    .button { min-height: 37px; display: inline-flex; align-items: center; justify-content: center; gap: 8px; padding: 0 13px; border: 1px solid #dfe5ed; border-radius: 8px; color: #5f6e84; background: #fff; font-size: 11px; font-weight: 600; transition: .15s ease; }
+    .button:hover { border-color: #bfc9d8; background: #fafbfc; }
+    .button.primary { border-color: var(--purple); color: #fff; background: var(--purple); box-shadow: 0 4px 10px #7047eb25; }
+    .button.primary:hover { background: var(--purple-dark); }
+    .button.danger { color: #e35462; }
+    .button:disabled { opacity: .45; cursor: not-allowed; }
+
+    .status-strip { display: flex; align-items: center; gap: 10px; padding: 11px 14px; margin-bottom: 18px; border: 1px solid #dfede9; border-radius: 9px; background: #f8fcfb; color: #647d77; font-size: 11px; }
+    .status-indicator { width: 8px; height: 8px; border-radius: 50%; background: var(--mint); box-shadow: 0 0 0 3px #28c6a41c; }
+    .status-strip strong { color: #2e7061; font-weight: 600; }
+    .status-meta { display: flex; align-items: center; gap: 17px; margin-right: auto; color: #899a97; }
+    .status-meta span { display: flex; align-items: center; gap: 5px; }
+    .status-meta b { color: #647d77; font-weight: 500; }
+    .live-label { color: #289779; font: 10px var(--mono); letter-spacing: .5px; }
+
+    .workspace-grid { display: grid; grid-template-columns: minmax(360px, 1fr) minmax(330px, .84fr); gap: 17px; align-items: stretch; }
+    .card { min-width: 0; background: #fff; border: 1px solid var(--line); border-radius: 11px; box-shadow: 0 2px 8px #1e2d4310; }
+    .card-head { min-height: 54px; padding: 0 17px; display: flex; align-items: center; justify-content: space-between; border-bottom: 1px solid #edf0f4; }
+    .card-title { display: flex; align-items: center; gap: 9px; color: #253149; font-size: 12px; font-weight: 700; }
+    .card-title svg { color: #8a96aa; }
+    .card-subtitle { color: #95a0b0; font-size: 10px; font-weight: 400; }
+    .text-button { display: inline-flex; align-items: center; gap: 5px; padding: 5px 7px; border: 0; color: #8b97a9; background: transparent; font-size: 10px; }
+    .text-button:hover { color: var(--purple); }
+
+    .device-card { overflow: hidden; }
+    .device-heading { display: flex; align-items: center; gap: 9px; }
+    .device-select { padding: 5px 8px; border: 1px solid #e8edf2; border-radius: 6px; color: #647188; background: white; font-size: 10px; }
+    .screen-stage { min-height: 478px; position: relative; display: grid; place-items: center; overflow: hidden; background-color: #f7f8fb; background-image: radial-gradient(#dde3ec 1px, transparent 1px); background-size: 18px 18px; }
+    .stage-label { position: absolute; top: 13px; right: 15px; color: #a1aabc; font: 9px var(--mono); letter-spacing: .5px; }
+    .stage-dim { position: absolute; top: 13px; left: 15px; display: flex; align-items: center; gap: 5px; color: #9aa5b5; font: 9px var(--mono); }
+    .phone { position: relative; width: 228px; height: 445px; padding: 7px; border: 2px solid #343743; border-radius: 31px; background: #15171c; box-shadow: 0 18px 36px #15233b31, 0 3px 6px #15233b25; }
+    .phone::before { content: ""; z-index: 3; position: absolute; top: 9px; left: 50%; width: 61px; height: 16px; border-radius: 12px; transform: translateX(-50%); background: #15171c; }
+    .phone-screen { position: relative; height: 100%; overflow: hidden; border-radius: 23px; background: #f7f7fa; cursor: crosshair; }
+    .phone-screen.remote::before, .phone-screen.remote > .android-status, .phone-screen.remote > .demo-app, .phone-screen.remote > .gesture-bar { display: none; }
+    .remote-screenshot { position: absolute; inset: 0; z-index: 2; width: 100%; height: 100%; object-fit: fill; pointer-events: none; }
+    .android-status { height: 25px; padding: 5px 12px 0; display: flex; justify-content: space-between; color: #303342; background: #fff; font: 8px var(--mono); }
+    .android-status .system-icons { display: flex; gap: 4px; align-items: center; }
+    .demo-app { height: calc(100% - 25px); background: #f5f5f8; }
+    .demo-top { height: 46px; padding: 9px 12px; display: flex; align-items: center; justify-content: space-between; background: #fff; }
+    .demo-brand { color: #25213c; font-size: 13px; font-weight: 700; letter-spacing: -.5px; }
+    .demo-brand span { color: #8a63f6; }
+    .demo-search { height: 26px; margin: 8px 10px; padding: 6px 9px; border-radius: 7px; color: #9899a8; background: #eeedf3; font-size: 8px; }
+    .hero-product { position: relative; height: 147px; margin: 0 9px 9px; overflow: hidden; border-radius: 10px; background: linear-gradient(135deg,#e7e4f6,#d4e5e6 52%,#f2ded5); }
+    .hero-copy { position: absolute; right: 12px; top: 19px; z-index: 2; }
+    .hero-copy small { color: #665da1; font-size: 7px; }
+    .hero-copy strong { display: block; width: 92px; margin-top: 5px; color: #302942; font-size: 16px; line-height: 1.35; }
+    .hero-copy button { margin-top: 8px; padding: 5px 8px; border: 0; border-radius: 4px; color: white; background: #7052ca; font-size: 7px; }
+    .headphones { position: absolute; width: 90px; height: 90px; left: 15px; bottom: -7px; display: grid; place-items: center; color: #726a96; filter: drop-shadow(0 8px 6px #30294240); transform: rotate(-13deg); }
+    .section-label { margin: 9px 11px 7px; display: flex; justify-content: space-between; color: #343449; font-size: 9px; font-weight: 700; }
+    .section-label small { color: #8b65dc; font-size: 7px; font-weight: 500; }
+    .products { display: grid; grid-template-columns: repeat(2, 1fr); gap: 7px; margin: 0 9px; }
+    .product { overflow: hidden; border-radius: 7px; background: #fff; }
+    .product-art { height: 63px; display: grid; place-items: center; color: #8e7cbd; background: linear-gradient(140deg,#eceaf5,#e6eff0); }
+    .product:nth-child(2) .product-art { color: #aa7564; background: linear-gradient(140deg,#f3e8e2,#e9e9f4); }
+    .product-caption { padding: 5px 7px 7px; color: #4a4b5c; font-size: 7px; }
+    .product-caption small { display: block; margin-top: 3px; color: #8b64dd; font-size: 7px; }
+    .bottom-nav { position: absolute; bottom: 0; left: 0; right: 0; height: 34px; display: flex; align-items: center; justify-content: space-around; color: #9696a3; background: white; }
+    .bottom-nav svg:first-child { color: #805be0; }
+    .gesture-bar { position: absolute; bottom: 4px; left: 50%; width: 53px; height: 3px; border-radius: 4px; transform: translateX(-50%); background: #25252b; z-index: 3; }
+    .tap-ring { position: absolute; z-index: 5; width: 30px; height: 30px; border: 2px solid #ff6d8b; border-radius: 50%; transform: translate(-50%,-50%); pointer-events: none; animation: tap .55s ease-out forwards; }
+    @keyframes tap { from { opacity: .9; scale: .35; } to { opacity: 0; scale: 1.5; } }
+    .device-toolbar { min-height: 54px; display: flex; align-items: center; justify-content: center; gap: 8px; border-top: 1px solid #edf0f4; }
+    .tool-button { width: 31px; height: 30px; display: grid; place-items: center; border: 1px solid #e6eaf0; border-radius: 6px; color: #77859a; background: white; }
+    .tool-button:hover, .tool-button.selected { color: var(--purple); border-color: #cfc3ff; background: #f8f6ff; }
+    .tool-divider { height: 18px; width: 1px; margin: 0 3px; background: #e8edf2; }
+    .toolbar-hint { margin-right: 7px; color: #9aa4b3; font-size: 9px; }
+
+    .right-column { display: grid; grid-template-rows: 1fr auto; gap: 17px; min-height: 0; }
+    .upload-card { padding: 15px 17px; }
+    .upload-card .card-title { margin-bottom: 12px; }
+    .drop-zone { position: relative; min-height: 94px; display: flex; align-items: center; justify-content: center; gap: 12px; border: 1px dashed #cfd7e3; border-radius: 8px; background: #fbfcfe; transition: .18s ease; }
+    .drop-zone.dragging { border-color: var(--purple); background: #f7f4ff; }
+    .upload-icon { width: 36px; height: 36px; display: grid; place-items: center; border-radius: 10px; color: var(--purple); background: #f0ecff; }
+    .drop-zone strong { display: block; color: #46536a; font-size: 11px; font-weight: 600; }
+    .drop-zone p { margin: 4px 0 0; color: #9aa5b5; font-size: 9px; }
+    .drop-zone label { color: var(--purple); font-weight: 600; cursor: pointer; }
+    .drop-zone input { position: absolute; inset: 0; width: 100%; height: 100%; opacity: 0; cursor: pointer; }
+    .app-file { display: none; align-items: center; gap: 10px; margin-top: 10px; padding: 9px; border: 1px solid #e9edf3; border-radius: 7px; }
+    .app-file.visible { display: flex; }
+    .apk-icon { width: 29px; height: 29px; display: grid; place-items: center; border-radius: 7px; color: #50a889; background: #e9f7f2; font-size: 9px; font-weight: 700; }
+    .app-file div:nth-child(2) { min-width: 0; }
+    .app-file strong { display: block; max-width: 215px; overflow: hidden; color: #48566c; font-size: 10px; text-overflow: ellipsis; white-space: nowrap; }
+    .app-file small { color: #9ba6b4; font-size: 9px; }
+    .file-check { margin-right: auto; color: #37ad8a; }
+    .package-field { margin-top: 12px; }
+    .package-field input { width: 100%; height: 31px; padding: 0 9px; border: 1px solid #e6eaf0; border-radius: 6px; color: #56647a; background: white; direction: ltr; text-align: left; font: 10px var(--mono); }
+    .package-field input:focus { outline: 2px solid #7047eb30; border-color: #9c87ff; }
+    .config-field select:disabled { color: #a0a9b5; background: #f9fafb; cursor: not-allowed; }
+
+    .config-card { padding-bottom: 12px; }
+    .config-card .card-head { min-height: 48px; }
+    .config-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 9px; padding: 12px 15px 2px; }
+    .config-field label { display: block; margin-bottom: 5px; color: #8c98a9; font-size: 9px; }
+    .config-field select { width: 100%; height: 31px; padding: 0 8px; border: 1px solid #e6eaf0; border-radius: 6px; color: #56647a; background: white; font-size: 10px; }
+    .config-note { display: flex; align-items: center; gap: 5px; padding: 7px 15px 0; color: #a0a9b5; font-size: 9px; }
+    .config-note svg { color: #8e78dc; }
+
+    .integration-card { margin-top: 17px; padding: 18px 20px; }
+    .integration-header { display: flex; align-items: center; gap: 11px; }
+    .integration-icon { width: 36px; height: 36px; display: grid; place-items: center; border-radius: 10px; color: #fff; background: #172033; }
+    .integration-heading strong { display: block; color: #253149; font-size: 12px; }
+    .integration-heading small { display: block; margin-top: 2px; color: #929eaf; font-size: 9px; }
+    .integration-status { margin-right: auto; padding: 5px 9px; border: 1px solid #e8edf2; border-radius: 15px; color: #8c98a9; background: #fafbfd; font-size: 9px; }
+    .integration-status.ready { color: #25866c; border-color: #d7eee7; background: #f3fbf8; }
+    .integration-body { display: flex; align-items: center; justify-content: space-between; gap: 20px; margin-top: 15px; padding-top: 14px; border-top: 1px solid #edf0f4; }
+    .integration-description { max-width: 550px; color: #77859a; font-size: 10px; line-height: 1.8; }
+    .integration-endpoint { display: block; width: fit-content; max-width: 100%; margin-top: 5px; padding: 4px 7px; overflow-wrap: anywhere; border-radius: 5px; color: #6951c5; background: #f5f2ff; direction: ltr; text-align: left; font: 9px var(--mono); }
+    .integration-actions { flex-shrink: 0; display: flex; gap: 8px; }
+    .integration-actions .button { min-height: 33px; font-size: 10px; }
+    .integration-security { display: flex; align-items: center; gap: 5px; margin-top: 10px; color: #9aa5b5; font-size: 9px; }
+    .integration-security svg { color: #38a886; }
+
+    .bottom-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 17px; margin-top: 17px; }
+    .panel-card { overflow: hidden; }
+    .panel-tabs { display: flex; align-items: center; gap: 19px; height: 48px; padding: 0 17px; border-bottom: 1px solid #edf0f4; }
+    .panel-tab { position: relative; height: 100%; padding: 0 1px; border: 0; color: #8995a6; background: transparent; font-size: 11px; }
+    .panel-tab.active { color: #3f4b60; font-weight: 700; }
+    .panel-tab.active::after { content: ""; position: absolute; right: 0; bottom: -1px; left: 0; height: 2px; background: var(--purple); }
+    .tab-count { margin-right: 5px; padding: 1px 5px; border-radius: 10px; color: #d4616d; background: #fff0f1; font: 9px var(--mono); }
+    .panel-actions { display: flex; align-items: center; gap: 7px; margin-right: auto; }
+    .filter-select { height: 27px; padding: 0 7px; border: 1px solid #e8edf2; border-radius: 5px; color: #8b97a8; background: white; font-size: 9px; }
+    .log-list { height: 153px; overflow: auto; padding: 7px 0; }
+    .log-row { display: grid; grid-template-columns: 52px 47px minmax(0,1fr); gap: 8px; align-items: baseline; padding: 6px 15px; color: #6f7d92; font: 9px var(--mono); }
+    .log-row:hover { background: #fafbfc; }
+    .log-time { color: #a0a9b7; }
+    .log-level { font-size: 8px; font-weight: 500; }
+    .log-level.error { color: #e25967; }
+    .log-level.warn { color: #d39a3b; }
+    .log-level.info { color: #6094cf; }
+    .log-message { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; direction: ltr; text-align: right; }
+    .empty-state { padding: 36px 15px; color: #9aa5b5; text-align: center; font-size: 10px; }
+    .touch-list { height: 153px; overflow: auto; padding: 4px 15px; }
+    .touch-row { min-height: 34px; display: grid; grid-template-columns: 54px minmax(0,1fr) auto; align-items: center; gap: 8px; border-bottom: 1px solid #f0f2f5; color: #6f7d92; font: 9px var(--mono); }
+    .touch-row:last-child { border-bottom: 0; }
+    .touch-type { width: max-content; padding: 3px 6px; border-radius: 4px; color: #7154d7; background: #f2efff; font: 8px var(--mono); }
+    .touch-coord { direction: ltr; text-align: right; }
+    .touch-target { color: #a0a9b7; font-family: var(--sans); font-size: 9px; }
+    .panel-footer { height: 32px; padding: 0 15px; display: flex; align-items: center; justify-content: space-between; color: #a1aaba; background: #fcfcfd; border-top: 1px solid #f0f2f5; font-size: 9px; }
+    .panel-footer button { padding: 0; border: 0; color: #8793a5; background: transparent; font-size: 9px; }
+    .panel-footer button:hover { color: var(--purple); }
+    .hidden { display: none !important; }
+    .toast { position: fixed; z-index: 10; bottom: 22px; left: 25px; padding: 11px 15px; border: 1px solid #dce8e4; border-radius: 8px; color: #397561; background: white; box-shadow: 0 8px 30px #1720331a; font-size: 11px; opacity: 0; transform: translateY(8px); pointer-events: none; transition: .22s ease; }
+    .toast.show { opacity: 1; transform: translateY(0); }
+    .live-label.static { color: #b38338; }
+
+    @media (max-width: 1100px) {
+      .app { grid-template-columns: 218px minmax(0,1fr); }
+      .content { padding: 24px 22px 32px; }
+      .topbar { padding: 0 22px; }
+      .workspace-grid { grid-template-columns: minmax(315px,1fr) minmax(285px,.84fr); gap: 12px; }
+      .right-column { gap: 12px; }
+      .bottom-grid { gap: 12px; margin-top: 12px; }
+      .integration-card { margin-top: 12px; }
+      .screen-stage { min-height: 452px; }
+      .phone { transform: scale(.93); }
+    }
+    @media (max-width: 820px) {
+      .app { grid-template-columns: 65px minmax(0,1fr); }
+      .sidebar { align-items: center; padding: 18px 8px; }
+      .brand { padding: 0 0 25px; }
+      .brand-name, .workspace, .nav-label, .nav-item span, .nav-badge, .usage, .profile > div, .profile button { display: none; }
+      .nav { width: 100%; }
+      .nav-item { justify-content: center; padding: 12px 0; }
+      .profile { padding: 13px 0 0; border: 0; }
+      .topbar { height: 60px; }
+      .content { padding: 20px 16px 28px; }
+      .workspace-grid { grid-template-columns: 1fr; }
+      .screen-stage { min-height: 490px; }
+      .phone { transform: none; }
+      .right-column { grid-template-columns: 1fr 1fr; grid-template-rows: auto; }
+      .bottom-grid { grid-template-columns: 1fr; }
+    }
+    @media (max-width: 560px) {
+      .app { grid-template-columns: 1fr; }
+      .sidebar { position: fixed; z-index: 6; top: auto; right: 0; bottom: 0; left: 0; width: 100%; height: 58px; flex-direction: row; justify-content: space-around; padding: 5px 10px; border-top: 1px solid #252e40; border-left: 0; }
+      .brand, .sidebar-spacer, .profile { display: none; }
+      .nav { display: flex; justify-content: space-around; }
+      .nav-item { width: 48px; height: 46px; }
+      .nav-item:nth-child(n+6) { display: none; }
+      .integration-body { align-items: stretch; flex-direction: column; gap: 12px; }
+      .integration-actions { flex-wrap: wrap; }
+      .main { padding-bottom: 58px; }
+      .topbar { padding: 0 14px; }
+      .help-link, .top-divider { display: none; }
+      .content { padding: 18px 12px; }
+      .page-heading { gap: 12px; align-items: center; }
+      .page-heading h1 { font-size: 20px; }
+      .page-heading p { max-width: 235px; line-height: 1.6; }
+      .heading-actions { flex-shrink: 0; }
+      .heading-actions .button:not(.primary) { display: none; }
+      .status-strip { flex-wrap: wrap; }
+      .status-meta { width: 100%; margin-right: 18px; }
+      .screen-stage { min-height: 470px; }
+      .right-column { grid-template-columns: 1fr; }
+      .config-grid { grid-template-columns: 1fr 1fr; }
+      .panel-actions .filter-select { max-width: 92px; }
+      .panel-tabs { gap: 13px; padding: 0 12px; }
+      .log-row { padding-right: 11px; padding-left: 11px; grid-template-columns: 46px 39px minmax(0,1fr); gap: 5px; }
+    }
+  </style>
+</head>
+<body>
+  <div class="app">
+    <aside class="sidebar">
+      <div class="brand">
+        <div class="brand-mark" aria-hidden="true">
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="none"><path d="M7.2 17.5h10.1a4.2 4.2 0 0 0 .3-8.4 6 6 0 0 0-11.4 1.5 3.5 3.5 0 0 0 1 6.9Z" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/><path d="m10 13.5 2-2 2 2m-2-2v5" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg>
+        </div>
+        <div class="brand-name">سحابة<span>.</span></div>
+      </div>
+      <div class="workspace">
+        <div class="workspace-icon">ن</div>
+        <div><small>مساحة العمل</small><strong>نواة ستوديو</strong></div>
+        <svg style="margin-right:auto;color:#8290a5" width="13" height="13" viewBox="0 0 24 24" fill="none"><path d="m7 10 5 5 5-5" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg>
+      </div>
+      <div class="nav-label">مساحة العمل</div>
+      <nav class="nav" aria-label="القائمة الرئيسية">
+        <a class="nav-item active" href="#dashboard" aria-current="page"><svg viewBox="0 0 24 24" fill="none"><rect x="3.5" y="3.5" width="7" height="7" rx="1.5" stroke="currentColor" stroke-width="1.7"/><rect x="13.5" y="3.5" width="7" height="7" rx="1.5" stroke="currentColor" stroke-width="1.7"/><rect x="3.5" y="13.5" width="7" height="7" rx="1.5" stroke="currentColor" stroke-width="1.7"/><rect x="13.5" y="13.5" width="7" height="7" rx="1.5" stroke="currentColor" stroke-width="1.7"/></svg><span>لوحة التحكم</span></a>
+        <a class="nav-item" href="#device"><svg viewBox="0 0 24 24" fill="none"><rect x="6" y="2.8" width="12" height="18.4" rx="2.2" stroke="currentColor" stroke-width="1.7"/><path d="M10 5.5h4M10.5 18.5h3" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"/></svg><span>المحاكيات</span><span class="nav-badge">1</span></a>
+        <a class="nav-item" href="#upload"><svg viewBox="0 0 24 24" fill="none"><path d="M5 4.5h14a1.5 1.5 0 0 1 1.5 1.5v12a1.5 1.5 0 0 1-1.5 1.5H5A1.5 1.5 0 0 1 3.5 18V6A1.5 1.5 0 0 1 5 4.5Z" stroke="currentColor" stroke-width="1.7"/><path d="M8 9h8M8 13h5" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"/></svg><span>التطبيقات</span></a>
+        <a class="nav-item" href="#logs"><svg viewBox="0 0 24 24" fill="none"><path d="M4 5.5h16M4 10.5h16M4 15.5h10M4 20.5h7" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"/><circle cx="18" cy="17.5" r="3" stroke="currentColor" stroke-width="1.7"/></svg><span>السجلات</span></a>
+        <a class="nav-item" href="#chatgptIntegration"><svg viewBox="0 0 24 24" fill="none"><path d="m12 3 1.8 5.2L19 10l-5.2 1.8L12 17l-1.8-5.2L5 10l5.2-1.8L12 3Z" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round"/><path d="m19 15 .9 2.1L22 18l-2.1.9L19 21l-.9-2.1L16 18l2.1-.9L19 15Z" stroke="currentColor" stroke-width="1.3" stroke-linejoin="round"/></svg><span>ChatGPT</span></a>
+      </nav>
+      <div class="sidebar-spacer"></div>
+      <div class="usage">
+        <div class="usage-head"><span>استهلاك الجلسة</span><span>01:52 / 03:00</span></div>
+        <div class="usage-bar"><span></span></div>
+        <small>يتجدد وقتك يوميًا مع خطتك</small>
+      </div>
+      <div class="profile">
+        <div class="avatar">م</div>
+        <div><strong>مها العتيبي</strong><small>خطة المطوّر</small></div>
+        <button aria-label="إعدادات الحساب"><svg width="17" height="17" viewBox="0 0 24 24" fill="none"><circle cx="12" cy="12" r="3" stroke="currentColor" stroke-width="1.7"/><path d="m19.4 15 .1.1 1 1.7-1.7 2.9-2-.5a7.9 7.9 0 0 1-1.6.9l-.7 1.9h-3.4l-.7-1.9a7.9 7.9 0 0 1-1.6-.9l-2 .5-1.7-2.9 1-1.7a8 8 0 0 1 0-1.9l-1-1.7 1.7-2.9 2 .5a7.9 7.9 0 0 1 1.6-.9l.7-1.9h3.4l.7 1.9a7.9 7.9 0 0 1 1.6.9l2-.5 1.7 2.9-1 1.7a8 8 0 0 1-.1 1.8Z" stroke="currentColor" stroke-width="1.25" stroke-linejoin="round"/></svg></button>
+      </div>
+    </aside>
+
+    <main class="main">
+      <header class="topbar">
+        <div class="breadcrumbs"><span>مساحة العمل</span><span>/</span><strong>مختبر التطبيقات</strong></div>
+        <div class="top-actions">
+          <a class="help-link" href="#help">مركز المساعدة</a>
+          <div class="top-divider"></div>
+          <button class="icon-button" aria-label="الإشعارات"><span class="notification-dot"></span><svg width="18" height="18" viewBox="0 0 24 24" fill="none"><path d="M18 9a6 6 0 0 0-12 0c0 7-3 7-3 9h18c0-2-3-2-3-9ZM10 21h4" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"/></svg></button>
+          <div class="avatar">م</div>
+        </div>
+      </header>
+
+      <div class="content" id="dashboard">
+        <div class="page-heading">
+          <div><h1>مختبر التطبيقات</h1><p>شغّل تطبيقك، اختبر كل تفاعل، وتتبّع ما يحدث — من مكان واحد.</p></div>
+          <div class="heading-actions">
+            <button class="button" id="shareBtn"><svg width="15" height="15" viewBox="0 0 24 24" fill="none"><path d="M12 15V3m0 0L8 7m4-4 4 4M5 14v5a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2v-5" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"/></svg>مشاركة الجلسة</button>
+            <button class="button primary" id="runBtn"><svg width="14" height="14" viewBox="0 0 24 24" fill="currentColor"><path d="M7 4.8c0-.8.9-1.3 1.6-.9l11 6.5a1.8 1.8 0 0 1 0 3.1l-11 6.5c-.7.4-1.6-.1-1.6-.9V4.8Z"/></svg><span>تشغيل التطبيق</span></button>
+          </div>
+        </div>
+
+        <div class="status-strip">
+          <span class="status-indicator" id="statusDot"></span>
+          <span><strong id="statusText">جارٍ الاتصال بالمحاكي</strong> <span id="statusDetail">— تحقق من تشغيل الخدمة</span></span>
+          <div class="status-meta"><span>المحاكي <b>sahaba-android</b></span><span>الاتصال <b>ADB</b></span></div>
+          <span class="live-label" id="liveLabel">● OFFLINE</span>
+        </div>
+
+        <section class="workspace-grid">
+          <article class="card device-card" id="device">
+            <div class="card-head">
+              <div class="device-heading">
+                <div class="card-title"><svg width="16" height="16" viewBox="0 0 24 24" fill="none"><rect x="6.5" y="2.5" width="11" height="19" rx="2" stroke="currentColor" stroke-width="1.7"/><path d="M10 5h4M10.5 18.5h3" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"/></svg>شاشة المحاكي</div>
+                <select class="device-select" aria-label="جهاز المحاكي"><option>Galaxy S10 · Android 14</option></select>
+              </div>
+              <button class="text-button" id="refreshBtn"><svg width="13" height="13" viewBox="0 0 24 24" fill="none"><path d="M20 7v5h-5M4 17v-5h5m-4.1-2A7.5 7.5 0 0 1 18 7l2 5M4 12l2 5a7.5 7.5 0 0 0 13.1-3" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"/></svg>إعادة تعيين</button>
+            </div>
+            <div class="screen-stage">
+              <span class="stage-label">بث الشاشة · ADB</span><span class="stage-dim" id="screenDimensions">393 × 852 px</span>
+              <div class="phone">
+                <div class="phone-screen" id="phoneScreen" role="button" tabindex="0" aria-label="شاشة تطبيق تجريبي، انقر لتسجيل لمسة">
+                  <img class="remote-screenshot" id="remoteScreen" alt="بث شاشة محاكي Android" hidden>
+                  <div class="android-status"><span>9:41</span><span class="system-icons"><svg width="25" height="9" viewBox="0 0 25 9" fill="none"><path d="M1 7V5m4 2V3m4 4V1m6 6V4m3 3V2m3 5V1" stroke="#424451" stroke-width="1.5" stroke-linecap="round"/><path d="M19.2 2h4.1v5h-4.1z" stroke="#424451" stroke-width=".8"/></svg></span></div>
+                  <div class="demo-app">
+                    <div class="demo-top"><span class="demo-brand">nawa<span>.</span></span><svg width="17" height="17" viewBox="0 0 24 24" fill="none"><path d="M5 8h14l-1.2 12H6.2L5 8ZM9 8V6a3 3 0 0 1 6 0v2" stroke="#444354" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/><circle cx="17.5" cy="5.5" r="4" fill="#8061d8"/><text x="17.5" y="7.5" text-anchor="middle" fill="white" font-size="5">2</text></svg></div>
+                    <div class="demo-search">⌕　 ابحث عن شيء تحبه...</div>
+                    <div class="hero-product">
+                      <div class="hero-copy"><small>مجموعة جديدة · 2025</small><strong>صوتك..<br>بأسلوبك</strong><button>اكتشف الآن　←</button></div>
+                      <div class="headphones"><svg width="87" height="87" viewBox="0 0 100 100" fill="none"><path d="M20 53V44a30 30 0 0 1 60 0v9" stroke="currentColor" stroke-width="10" stroke-linecap="round"/><path d="M20 49h10v25H20a8 8 0 0 1-8-8v-9a8 8 0 0 1 8-8Zm60 0H70v25h10a8 8 0 0 0 8-8v-9a8 8 0 0 0-8-8Z" fill="#847ba4" stroke="#655d85" stroke-width="3"/><path d="M30 74h9m22 0h9" stroke="#d7d0ed" stroke-width="3" stroke-linecap="round"/></svg></div>
+                    </div>
+                    <div class="section-label"><span>الأكثر رواجًا</span><small>عرض الكل　←</small></div>
+                    <div class="products">
+                      <div class="product"><div class="product-art"><svg width="50" height="48" viewBox="0 0 50 48" fill="none"><rect x="12" y="13" width="26" height="21" rx="5" fill="#d0cadf"/><path d="M14 18a11 11 0 0 1 22 0M14 23a11 11 0 0 0 22 0" stroke="#8e82ad" stroke-width="3"/><path d="M12 21v7m26-7v7" stroke="#72668f" stroke-width="4" stroke-linecap="round"/></svg></div><div class="product-caption">سماعة استوديو<small>٣٤٩ ر.س</small></div></div>
+                      <div class="product"><div class="product-art"><svg width="50" height="48" viewBox="0 0 50 48" fill="none"><rect x="17" y="7" width="16" height="34" rx="4" fill="#d9c2b9"/><rect x="20" y="10" width="10" height="23" rx="2" fill="#ede2de"/><circle cx="25" cy="37" r="1.5" fill="#8f6c62"/></svg></div><div class="product-caption">هاتف ذكي، 128GB<small>٢٬١٩٩ ر.س</small></div></div>
+                    </div>
+                    <div class="bottom-nav"><svg width="14" height="14" viewBox="0 0 24 24" fill="none"><path d="m3 10 9-7 9 7v10a1 1 0 0 1-1 1h-6v-7h-4v7H4a1 1 0 0 1-1-1V10Z" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round"/></svg><svg width="14" height="14" viewBox="0 0 24 24" fill="none"><circle cx="10.5" cy="10.5" r="6.5" stroke="currentColor" stroke-width="1.7"/><path d="m16 16 4 4" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"/></svg><svg width="14" height="14" viewBox="0 0 24 24" fill="none"><path d="M5 8h14l-1.2 12H6.2L5 8ZM9 8V6a3 3 0 0 1 6 0v2" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"/></svg><svg width="14" height="14" viewBox="0 0 24 24" fill="none"><circle cx="12" cy="8" r="4" stroke="currentColor" stroke-width="1.7"/><path d="M4 21a8 8 0 0 1 16 0" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"/></svg></div>
+                  </div>
+                  <div class="gesture-bar"></div>
+                </div>
+              </div>
+            </div>
+            <div class="device-toolbar">
+              <button class="tool-button" title="الرجوع" aria-label="الرجوع" data-action="رجوع"><svg width="15" height="15" viewBox="0 0 24 24" fill="none"><path d="m15 18-6-6 6-6" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg></button>
+              <button class="tool-button" title="الرئيسية" aria-label="الرئيسية" data-action="الرئيسية"><svg width="15" height="15" viewBox="0 0 24 24" fill="none"><path d="m3 10 9-7 9 7v10a1 1 0 0 1-1 1h-6v-7h-4v7H4a1 1 0 0 1-1-1V10Z" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round"/></svg></button>
+              <button class="tool-button" title="التطبيقات الحديثة" aria-label="التطبيقات الحديثة" data-action="التطبيقات الحديثة"><svg width="15" height="15" viewBox="0 0 24 24" fill="none"><rect x="5" y="5" width="14" height="14" rx="2" stroke="currentColor" stroke-width="1.7"/></svg></button>
+              <span class="tool-divider"></span>
+              <button class="tool-button selected" title="وضع اللمس" aria-label="وضع اللمس"><svg width="15" height="15" viewBox="0 0 24 24" fill="none"><path d="M9 11V5a2 2 0 0 1 4 0v5-2a2 2 0 0 1 4 0v3-1a2 2 0 0 1 4 0v5a7 7 0 0 1-7 7h-1c-2 0-3-.8-4-2l-4-5a2 2 0 0 1 3-2l2 2" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg></button>
+              <span class="toolbar-hint">انقر على الشاشة لتسجيل لمسة</span>
+            </div>
+          </article>
+
+          <div class="right-column">
+            <article class="card upload-card" id="upload">
+              <div class="card-title"><svg width="16" height="16" viewBox="0 0 24 24" fill="none"><path d="M12 15V3m0 0L8 7m4-4 4 4M5 14v5a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2v-5" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"/></svg>تطبيق Android</div>
+              <div class="drop-zone" id="dropZone">
+                <div class="upload-icon"><svg width="20" height="20" viewBox="0 0 24 24" fill="none"><path d="M12 15V3m0 0L8 7m4-4 4 4M5 14v5a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2v-5" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"/></svg></div>
+                <div><strong>اسحب ملف APK وأفلته هنا</strong><p>أو <label for="apkInput">اختر ملفًا</label> من جهازك · الحد الأقصى 500 MB</p></div>
+                <input id="apkInput" type="file" accept=".apk,application/vnd.android.package-archive" aria-label="اختيار ملف APK">
+              </div>
+              <div class="app-file" id="appFile">
+                <div class="apk-icon">APK</div>
+                <div><strong id="appName"></strong><small id="appSize"></small></div>
+                <svg class="file-check" width="16" height="16" viewBox="0 0 24 24" fill="none"><path d="m5 12 4 4L19 6" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>
+              </div>
+              <div class="config-field package-field"><label for="packageName">اسم الحزمة (package name)</label><input id="packageName" type="text" value="com.nawa.shop" autocomplete="off" spellcheck="false" placeholder="com.example.app"></div>
+            </article>
+
+            <article class="card config-card">
+              <div class="card-head"><div class="card-title"><svg width="15" height="15" viewBox="0 0 24 24" fill="none"><path d="M12 8.5a3.5 3.5 0 1 0 0 7 3.5 3.5 0 0 0 0-7Z" stroke="currentColor" stroke-width="1.7"/><path d="m19.4 15 .1.1 1 1.7-1.7 2.9-2-.5a7.9 7.9 0 0 1-1.6.9l-.7 1.9h-3.4l-.7-1.9a7.9 7.9 0 0 1-1.6-.9l-2 .5-1.7-2.9 1-1.7a8 8 0 0 1 0-1.9l-1-1.7 1.7-2.9 2 .5a7.9 7.9 0 0 1 1.6-.9l.7-1.9h3.4l.7 1.9a7.9 7.9 0 0 1 1.6.9l2-.5 1.7 2.9-1 1.7a8 8 0 0 1-.1 1.8Z" stroke="currentColor" stroke-width="1.25" stroke-linejoin="round"/></svg>إعدادات الجهاز</div><button class="text-button" id="resetSettings" aria-label="إعادة إعدادات الشاشة والشبكة">إعادة ضبط</button></div>
+              <div class="config-grid">
+                <div class="config-field"><label for="androidVersion">إصدار Android</label><select id="androidVersion" disabled><option>Android 14</option></select></div>
+                <div class="config-field"><label for="screenSize">دقة الشاشة</label><select id="screenSize" data-current="393x852"><option value="393x852">393 × 852 · FHD+</option><option value="360x800">360 × 800 · HD+</option><option value="432x960">432 × 960 · QHD+</option></select></div>
+                <div class="config-field"><label for="locale">اللغة والمنطقة</label><select id="locale" disabled><option>حسب صورة المحاكي</option></select></div>
+                <div class="config-field"><label for="network">اتصال الشبكة</label><select id="network" data-current="online"><option value="online">متصل بالإنترنت</option><option value="offline">غير متصل · وضع الطيران</option></select></div>
+              </div>
+              <div class="config-note"><svg width="12" height="12" viewBox="0 0 24 24" fill="none"><circle cx="12" cy="12" r="9" stroke="currentColor" stroke-width="1.7"/><path d="M12 11v5m0-8h.01" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"/></svg>الدقة والشبكة تطبّقان فورًا؛ إصدار Android واللغة من صورة المحاكي</div>
+            </article>
+          </div>
+        </section>
+
+        <section class="bottom-grid">
+          <article class="card panel-card" id="logs">
+            <div class="panel-tabs">
+              <button class="panel-tab active" data-tab="logs">سجلات الأخطاء <span class="tab-count" id="errorCount">0</span></button>
+              <div class="panel-actions"><select class="filter-select" id="logFilter" aria-label="تصفية السجلات"><option value="all">كل المستويات</option><option value="error">أخطاء</option><option value="warn">تحذيرات</option><option value="info">معلومات</option></select><button class="text-button" id="clearLogs">مسح الكل</button></div>
+            </div>
+            <div class="log-list" id="logList" aria-live="polite"><div class="empty-state">بانتظار اتصال المحاكي لقراءة سجلات Android</div></div>
+            <div class="panel-footer"><span id="logFooter">لا توجد سجلات معروضة</span><button id="copyLogs">نسخ السجلات</button></div>
+          </article>
+
+          <article class="card panel-card">
+            <div class="panel-tabs">
+              <button class="panel-tab active">تفاعلات الشاشة <span class="tab-count" style="color:#7054d8;background:#f2efff" id="touchCount">0</span></button>
+              <div class="panel-actions"><button class="text-button" id="clearTouches">مسح</button></div>
+            </div>
+            <div class="touch-list" id="touchList"></div>
+            <div class="panel-footer"><span id="touchFooter">لم تُسجّل تفاعلات بعد</span><button id="exportTouches">تصدير التفاعلات</button></div>
+          </article>
+        </section>
+
+        <section class="card integration-card" id="chatgptIntegration" aria-labelledby="chatgptTitle">
+          <div class="integration-header">
+            <div class="integration-icon" aria-hidden="true">
+              <svg width="20" height="20" viewBox="0 0 24 24" fill="none"><path d="M12 3.2a4.2 4.2 0 0 0-4 2.8 4 4 0 0 0-3.5 6.7 4.1 4.1 0 0 0 2.7 6.1 4.2 4.2 0 0 0 7.1 1.4 4.1 4.1 0 0 0 6.1-4.1 4.1 4.1 0 0 0 .1-7.5 4.2 4.2 0 0 0-6.7-4.4A4 4 0 0 0 12 3.2Z" stroke="currentColor" stroke-width="1.25"/><path d="m8 7 8.3 4.8v5M5.2 12.2l8.4-4.9 4.3 2.5m-11 7.4 8.3-4.9" stroke="currentColor" stroke-width="1.25" stroke-linecap="round" stroke-linejoin="round"/></svg>
+            </div>
+            <div class="integration-heading"><strong id="chatgptTitle">اربط مختبرك بـ ChatGPT</strong><small>GPT Actions · تحكّم واختبر باللغة الطبيعية</small></div>
+            <span class="integration-status" id="chatgptStatus">التحقق من الإعداد</span>
+          </div>
+          <div class="integration-body">
+            <div class="integration-description">
+              استورد مخطط OpenAPI في إعدادات GPT مخصص، ثم أضف مفتاح Bearer المحفوظ على الخادم. يتيح ذلك لـ ChatGPT فحص الشاشة والتفاعل مع التطبيق وقراءة السجلات.
+              <code class="integration-endpoint" id="actionsSpecUrl">openapi/chatgpt-actions.yaml</code>
+            </div>
+            <div class="integration-actions">
+              <button class="button" id="copyActionsUrl"><svg width="14" height="14" viewBox="0 0 24 24" fill="none"><rect x="8" y="8" width="12" height="12" rx="2" stroke="currentColor" stroke-width="1.6"/><path d="M16 8V5a2 2 0 0 0-2-2H5a2 2 0 0 0-2 2v9a2 2 0 0 0 2 2h3" stroke="currentColor" stroke-width="1.6"/></svg>نسخ الرابط</button>
+              <a class="button primary" href="openapi/chatgpt-actions.yaml" download="chatgpt-actions.yaml"><svg width="14" height="14" viewBox="0 0 24 24" fill="none"><path d="M12 3v12m0 0 4-4m-4 4-4-4M5 15v4a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2v-4" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"/></svg>تحميل المخطط</a>
+            </div>
+          </div>
+          <div class="integration-security"><svg width="12" height="12" viewBox="0 0 24 24" fill="none"><path d="M12 22s8-4 8-11V5l-8-3-8 3v6c0 7 8 11 8 11Z" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round"/><path d="m9 12 2 2 4-4" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"/></svg><span>مفتاح API لا يظهر في الواجهة؛ تبقى كل الطلبات محمية بمصادقة Bearer.</span></div>
+        </section>
+      </div>
+    </main>
+  </div>
+  <div class="toast" id="toast" role="status" aria-live="polite"></div>
+  <script>
+    const $ = (selector, root = document) => root.querySelector(selector);
+    const $$ = (selector, root = document) => [...root.querySelectorAll(selector)];
+    const toast = $("#toast");
+    const staticPreview = window.SAHABA_STATIC_PREVIEW === true;
+    const actionsSpecUrl = new URL("openapi/chatgpt-actions.yaml", document.baseURI).href;
+    $("#actionsSpecUrl").textContent = actionsSpecUrl;
+    $(".integration-actions a").href = actionsSpecUrl;
+    let toastTimer;
+    const notify = (message) => {
+      toast.textContent = message;
+      toast.classList.add("show");
+      clearTimeout(toastTimer);
+      toastTimer = setTimeout(() => toast.classList.remove("show"), 2600);
+    };
+
+    let emulatorConnected = false;
+    let running = false;
+    let uploadedApk = false;
+    let screenWidth = 393;
+    let screenHeight = 852;
+    let touchTotal = 0;
+    let currentLogs = [];
+    let screenshotBusy = false;
+
+    async function api(url, options = {}) {
+      const response = await fetch(url, {
+        cache: "no-store",
+        ...options,
+      });
+      const contentType = response.headers.get("content-type") || "";
+      const result = contentType.includes("application/json") ? await response.json() : null;
+      if (!response.ok) throw new Error(result?.error || `Request failed (${response.status})`);
+      return result;
+    }
+
+    function setConnectionState(connected, message) {
+      emulatorConnected = connected;
+      $("#statusText").textContent = connected ? (running ? "التطبيق يعمل" : "المحاكي متصل") : "المحاكي غير متصل";
+      $("#statusDetail").textContent = `— ${message}`;
+      $("#statusDot").style.background = connected ? "var(--mint)" : "var(--red)";
+      $("#liveLabel").textContent = connected ? "● LIVE" : "● OFFLINE";
+      $("#liveLabel").style.color = connected ? "#289779" : "var(--red)";
+    }
+
+    async function refreshStatus() {
+      if (staticPreview) {
+        setConnectionState(false, "معاينة واجهة فقط — المحاكي يحتاج خادم KVM");
+        $("#statusText").textContent = "معاينة ثابتة";
+        $("#liveLabel").textContent = "● DEMO";
+        $("#liveLabel").classList.add("static");
+        $("#chatgptStatus").textContent = "يتطلب خادم KVM";
+        $("#chatgptStatus").classList.remove("ready");
+        return;
+      }
+      try {
+        const status = await api("/api/status");
+        setConnectionState(status.connected, status.connected ? "جاهز لاستقبال أوامر ADB" : status.message);
+        const chatgptReady = status.chatgptActionsReady === true;
+        $("#chatgptStatus").textContent = chatgptReady ? "جاهز للربط" : "المفتاح غير مضبوط";
+        $("#chatgptStatus").classList.toggle("ready", chatgptReady);
+        if (status.connected) {
+          screenWidth = status.width || screenWidth;
+          screenHeight = status.height || screenHeight;
+          $("#screenDimensions").textContent = `${screenWidth} × ${screenHeight} px`;
+          const resolution = `${screenWidth}x${screenHeight}`;
+          const sizeSelect = $("#screenSize");
+          let selectedOption = [...sizeSelect.options].find(option => option.value === resolution);
+          let deviceOption = $("option[data-device-size]", sizeSelect);
+          if (!selectedOption) {
+            if (!deviceOption) {
+              deviceOption = document.createElement("option");
+              deviceOption.dataset.deviceSize = "true";
+              sizeSelect.prepend(deviceOption);
+            }
+            deviceOption.value = resolution;
+            deviceOption.textContent = `${screenWidth} × ${screenHeight} · الحالية`;
+            selectedOption = deviceOption;
+          } else if (deviceOption) {
+            deviceOption.remove();
+          }
+          sizeSelect.value = selectedOption.value;
+          sizeSelect.dataset.current = selectedOption.value;
+          $("#network").value = status.network || "online";
+          $("#network").dataset.current = status.network || "online";
+          await Promise.all([refreshScreenshot(), refreshLogs()]);
+        }
+      } catch (error) {
+        setConnectionState(false, error.message);
+        $("#chatgptStatus").textContent = "تعذّر التحقق";
+        $("#chatgptStatus").classList.remove("ready");
+      }
+    }
+
+    async function refreshScreenshot() {
+      if (!emulatorConnected || screenshotBusy) return;
+      screenshotBusy = true;
+      try {
+        const response = await fetch("/api/screenshot", { cache: "no-store" });
+        if (!response.ok) throw new Error(`Screenshot failed (${response.status})`);
+        const image = $("#remoteScreen");
+        const objectUrl = URL.createObjectURL(await response.blob());
+        const oldUrl = image.dataset.objectUrl;
+        image.src = objectUrl;
+        image.dataset.objectUrl = objectUrl;
+        image.hidden = false;
+        $("#phoneScreen").classList.add("remote");
+        if (oldUrl) URL.revokeObjectURL(oldUrl);
+      } catch (error) {
+        setConnectionState(false, error.message);
+        $("#remoteScreen").hidden = true;
+        $("#phoneScreen").classList.remove("remote");
+      } finally {
+        screenshotBusy = false;
+      }
+    }
+
+    function renderLogs() {
+      const filter = $("#logFilter").value;
+      const logs = currentLogs.filter(log => filter === "all" || log.level === filter);
+      const list = $("#logList");
+      list.replaceChildren();
+      $("#errorCount").textContent = currentLogs.filter(log => log.level === "error").length;
+      $("#logFooter").textContent = `${logs.length} سجل معروض`;
+      if (!logs.length) {
+        const empty = document.createElement("div");
+        empty.className = "empty-state";
+        empty.textContent = emulatorConnected ? "لا توجد سجلات بهذا المستوى" : "بانتظار اتصال المحاكي لقراءة سجلات Android";
+        list.append(empty);
+        return;
+      }
+      logs.forEach(log => {
+        const row = document.createElement("div");
+        row.className = "log-row";
+        row.dataset.level = log.level;
+        const time = document.createElement("span");
+        time.className = "log-time";
+        time.textContent = log.message.match(/\b(\d{2}:\d{2}:\d{2})\b/)?.[1] || "--:--:--";
+        const level = document.createElement("span");
+        level.className = `log-level ${log.level}`;
+        level.textContent = log.level.toUpperCase();
+        const message = document.createElement("span");
+        message.className = "log-message";
+        message.textContent = log.message;
+        row.append(time, level, message);
+        list.append(row);
+      });
+    }
+
+    async function refreshLogs() {
+      if (!emulatorConnected) return;
+      try {
+        const result = await api("/api/logs");
+        currentLogs = result.logs || [];
+        renderLogs();
+      } catch (error) {
+        notify(`تعذرت قراءة السجلات: ${error.message}`);
+      }
+    }
+    $("#logFilter").addEventListener("change", refreshLogs);
+    $("#clearLogs").addEventListener("click", async () => {
+      if (!emulatorConnected) return notify("اتصل بالمحاكي أولًا لمسح سجلات Android");
+      try {
+        await api("/api/logs/clear", { method: "POST" });
+        currentLogs = [];
+        renderLogs();
+        notify("تم مسح سجلات Android");
+      } catch (error) {
+        notify(`تعذر مسح السجلات: ${error.message}`);
+      }
+    });
+
+    $("#screenSize").addEventListener("change", async event => {
+      const select = event.currentTarget;
+      if (!emulatorConnected) {
+        select.value = select.dataset.current;
+        return notify("اتصل بالمحاكي أولًا لتغيير دقة الشاشة");
+      }
+      select.disabled = true;
+      try {
+        await api("/api/display", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ resolution: select.value }) });
+        select.dataset.current = select.value;
+        await refreshStatus();
+        notify("تم تطبيق دقة الشاشة");
+      } catch (error) {
+        select.value = select.dataset.current;
+        notify(`تعذر تغيير الدقة: ${error.message}`);
+      } finally {
+        select.disabled = false;
+      }
+    });
+
+    $("#network").addEventListener("change", async event => {
+      const select = event.currentTarget;
+      if (!emulatorConnected) {
+        select.value = select.dataset.current;
+        return notify("اتصل بالمحاكي أولًا لتغيير الشبكة");
+      }
+      select.disabled = true;
+      try {
+        await api("/api/network", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ state: select.value }) });
+        select.dataset.current = select.value;
+        notify(select.value === "offline" ? "تم تفعيل وضع الطيران للاختبار" : "تمت إعادة اتصال الشبكة");
+      } catch (error) {
+        select.value = select.dataset.current;
+        notify(`تعذر تغيير حالة الشبكة: ${error.message}`);
+      } finally {
+        select.disabled = false;
+      }
+    });
+
+    $("#resetSettings").addEventListener("click", async () => {
+      if (!emulatorConnected) return notify("اتصل بالمحاكي أولًا لإعادة الإعدادات");
+      const button = $("#resetSettings");
+      button.disabled = true;
+      try {
+        await Promise.all([
+          api("/api/display", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ resolution: "reset" }) }),
+          api("/api/network", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ state: "online" }) }),
+        ]);
+        $("#network").value = "online";
+        $("#network").dataset.current = "online";
+        await refreshStatus();
+        notify("أُعيدت دقة الشاشة والشبكة إلى إعداداتهما الافتراضية");
+      } catch (error) {
+        notify(`تعذر إعادة الإعدادات: ${error.message}`);
+      } finally {
+        button.disabled = false;
+      }
+    });
+    $("#copyLogs").addEventListener("click", async () => {
+      try {
+        await navigator.clipboard.writeText(currentLogs.map(log => log.message).join("\n"));
+        notify("تم نسخ السجلات إلى الحافظة");
+      } catch {
+        notify("تعذّر النسخ — تحقق من صلاحية الحافظة");
+      }
+    });
+
+    function recordTouch(x, y, target) {
+      const row = document.createElement("div");
+      row.className = "touch-row";
+      const type = document.createElement("span");
+      type.className = "touch-type";
+      type.textContent = "TAP";
+      const coordinates = document.createElement("span");
+      coordinates.className = "touch-coord";
+      coordinates.textContent = `x: ${x}, y: ${y}`;
+      const targetName = document.createElement("span");
+      targetName.className = "touch-target";
+      targetName.textContent = target;
+      row.append(type, coordinates, targetName);
+      $("#touchList").prepend(row);
+      touchTotal++;
+      $("#touchCount").textContent = touchTotal;
+      $("#touchFooter").textContent = "آخر تفاعل الآن";
+    }
+
+    async function sendTap(x, y, target, point) {
+      if (!emulatorConnected) {
+        notify("شغّل حاوية المحاكي واتصل بها أولًا");
+        return;
+      }
+      recordTouch(x, y, target);
+      const ring = document.createElement("span");
+      ring.className = "tap-ring";
+      ring.style.left = `${point.x}px`;
+      ring.style.top = `${point.y}px`;
+      $("#phoneScreen").append(ring);
+      ring.addEventListener("animationend", () => ring.remove(), { once: true });
+      try {
+        await api("/api/tap", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ x, y }) });
+      } catch (error) {
+        notify(`تعذّر إرسال اللمسة: ${error.message}`);
+      }
+    }
+
+    const screen = $("#phoneScreen");
+    let pointerStart = null;
+    let ignoreClick = false;
+    screen.addEventListener("pointerdown", event => {
+      if (!emulatorConnected || event.button !== 0) return;
+      const rect = screen.getBoundingClientRect();
+      pointerStart = { x: event.clientX, y: event.clientY, localX: event.clientX - rect.left, localY: event.clientY - rect.top };
+      screen.setPointerCapture(event.pointerId);
+    });
+    screen.addEventListener("pointerup", async event => {
+      if (!pointerStart || !emulatorConnected) return;
+      const rect = screen.getBoundingClientRect();
+      const from = pointerStart;
+      pointerStart = null;
+      const deltaX = event.clientX - from.x;
+      const deltaY = event.clientY - from.y;
+      if (Math.hypot(deltaX, deltaY) < 10) return;
+      ignoreClick = true;
+      setTimeout(() => { ignoreClick = false; }, 0);
+      const startX = Math.round(from.localX / rect.width * screenWidth);
+      const startY = Math.round(from.localY / rect.height * screenHeight);
+      const endX = Math.round((event.clientX - rect.left) / rect.width * screenWidth);
+      const endY = Math.round((event.clientY - rect.top) / rect.height * screenHeight);
+      recordTouch(startX, startY, "تمرير على الشاشة");
+      $("#touchList").firstElementChild.querySelector(".touch-type").textContent = "SWIPE";
+      $("#touchList").firstElementChild.children[1].textContent = `x: ${startX}, y: ${startY} → ${endX}, ${endY}`;
+      try {
+        await api("/api/swipe", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ x1: startX, y1: startY, x2: endX, y2: endY }) });
+      } catch (error) {
+        notify(`تعذر إرسال التمرير: ${error.message}`);
+      }
+    });
+    screen.addEventListener("click", event => {
+      if (ignoreClick) return;
+      const rect = screen.getBoundingClientRect();
+      const x = Math.round((event.clientX - rect.left) / rect.width * screenWidth);
+      const y = Math.round((event.clientY - rect.top) / rect.height * screenHeight);
+      const target = event.target.closest("button")?.textContent.trim() || "نقطة على الشاشة";
+      sendTap(x, y, target, { x: event.clientX - rect.left, y: event.clientY - rect.top });
+    });
+    screen.addEventListener("keydown", event => {
+      if ((event.key === "Enter" || event.key === " ") && emulatorConnected) {
+        event.preventDefault();
+        const rect = screen.getBoundingClientRect();
+        sendTap(Math.round(screenWidth / 2), Math.round(screenHeight / 2), "لمسة من لوحة المفاتيح", { x: rect.width / 2, y: rect.height / 2 });
+      }
+    });
+
+    const actionCodes = { رجوع: "back", الرئيسية: "home", "التطبيقات الحديثة": "recent" };
+    $$(".tool-button[data-action]").forEach(button => button.addEventListener("click", async () => {
+      if (!emulatorConnected) return notify("شغّل حاوية المحاكي واتصل بها أولًا");
+      try {
+        await api("/api/device-action", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ action: actionCodes[button.dataset.action] }) });
+        notify(`تم إرسال أمر ${button.dataset.action}`);
+      } catch (error) {
+        notify(`تعذر إرسال الأمر: ${error.message}`);
+      }
+    }));
+
+    $("#runBtn").addEventListener("click", async () => {
+      const button = $("#runBtn");
+      const packageName = $("#packageName").value.trim();
+      if (!emulatorConnected) return notify(staticPreview ? "هذه معاينة للواجهة؛ تشغيل التطبيقات يتطلب خادم KVM" : "شغّل Docker Compose وانتظر جاهزية المحاكي");
+      if (!/^[A-Za-z][A-Za-z0-9_]*(\.[A-Za-z][A-Za-z0-9_]*)+$/.test(packageName)) return notify("أدخل اسم حزمة Android صالحًا");
+      button.disabled = true;
+      try {
+        if (running) {
+          await api("/api/stop", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ packageName }) });
+          running = false;
+          button.innerHTML = '<svg width="14" height="14" viewBox="0 0 24 24" fill="currentColor"><path d="M7 4.8c0-.8.9-1.3 1.6-.9l11 6.5a1.8 1.8 0 0 1 0 3.1l-11 6.5c-.7.4-1.6-.1-1.6-.9V4.8Z"/></svg><span>تشغيل التطبيق</span>';
+          button.classList.remove("danger");
+          setConnectionState(true, "جاهز لاستقبال أوامر ADB");
+          notify("تم إيقاف التطبيق");
+        } else {
+          if (uploadedApk) {
+            await api("/api/install", { method: "POST" });
+            uploadedApk = false;
+            $("#appSize").textContent = `${$("#appSize").textContent.split(" · ")[0]} · تم التثبيت`;
+          }
+          await api("/api/run", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ packageName }) });
+          running = true;
+          button.innerHTML = '<svg width="14" height="14" viewBox="0 0 24 24" fill="currentColor"><path d="M7 5h4v14H7zm6 0h4v14h-4z"/></svg><span>إيقاف التطبيق</span>';
+          button.classList.add("danger");
+          setConnectionState(true, `الحزمة ${packageName}`);
+          await refreshScreenshot();
+          notify("تم تثبيت التطبيق وتشغيله على المحاكي");
+        }
+      } catch (error) {
+        notify(`تعذر تنفيذ العملية: ${error.message}`);
+      } finally {
+        button.disabled = false;
+      }
+    });
+
+    const fileInput = $("#apkInput");
+    async function handleFile(file) {
+      if (!file) return;
+      if (!file.name.toLowerCase().endsWith(".apk")) {
+        notify("يرجى اختيار ملف APK صالح");
+        return;
+      }
+      if (file.size === 0 || file.size > 500 * 1024 * 1024) {
+        notify("يجب أن يكون حجم APK بين 1 بايت و500 MB");
+        return;
+      }
+      if (!emulatorConnected) {
+        notify(staticPreview ? "رفع APK وتشغيله يتطلبان خادم المحاكي" : "شغّل حاوية المحاكي واتصل بها قبل رفع APK");
+        return;
+      }
+      $("#appSize").textContent = `${(file.size / (1024 * 1024)).toFixed(1)} MB · جارٍ الرفع`;
+      $("#appName").textContent = file.name;
+      $("#appFile").classList.add("visible");
+      try {
+        await api("/api/app", { method: "PUT", headers: { "content-type": "application/vnd.android.package-archive", "x-apk-name": encodeURIComponent(file.name) }, body: file });
+        uploadedApk = true;
+        $("#appSize").textContent = `${(file.size / (1024 * 1024)).toFixed(1)} MB · جاهز للتثبيت`;
+        notify("تم رفع APK؛ شغّل التطبيق لتثبيته");
+      } catch (error) {
+        $("#appFile").classList.remove("visible");
+        notify(`فشل رفع APK: ${error.message}`);
+      }
+    }
+    fileInput.addEventListener("change", () => handleFile(fileInput.files[0]));
+    const dropZone = $("#dropZone");
+    ["dragenter", "dragover"].forEach(type => dropZone.addEventListener(type, event => {
+      event.preventDefault();
+      dropZone.classList.add("dragging");
+    }));
+    ["dragleave", "drop"].forEach(type => dropZone.addEventListener(type, event => {
+      event.preventDefault();
+      dropZone.classList.remove("dragging");
+    }));
+    dropZone.addEventListener("drop", event => handleFile(event.dataTransfer.files[0]));
+
+    $("#clearTouches").addEventListener("click", () => {
+      $("#touchList").replaceChildren();
+      touchTotal = 0;
+      $("#touchCount").textContent = "0";
+      $("#touchFooter").textContent = "لم تُسجّل تفاعلات بعد";
+      notify("تم مسح سجل التفاعلات");
+    });
+    $("#exportTouches").addEventListener("click", () => {
+      const rows = $$(".touch-row", $("#touchList")).map(row => [...row.children].map(cell => cell.textContent).join(",")).join("\n");
+      const blob = new Blob([`النوع,الإحداثيات,العنصر\n${rows}`], { type: "text/csv;charset=utf-8" });
+      const link = document.createElement("a");
+      link.href = URL.createObjectURL(blob);
+      link.download = "screen-interactions.csv";
+      link.click();
+      URL.revokeObjectURL(link.href);
+      notify("تم تصدير التفاعلات بصيغة CSV");
+    });
+    $("#refreshBtn").addEventListener("click", async () => {
+      if (!emulatorConnected) return notify("شغّل حاوية المحاكي واتصل بها أولًا");
+      try {
+        await api("/api/reboot", { method: "POST" });
+        running = false;
+        setConnectionState(false, "جارٍ إعادة تشغيل المحاكي");
+        notify("أُرسل أمر إعادة تشغيل المحاكي");
+      } catch (error) {
+        notify(`تعذرت إعادة التشغيل: ${error.message}`);
+      }
+    });
+    $("#shareBtn").addEventListener("click", async () => {
+      try {
+        await navigator.clipboard.writeText(window.location.href);
+        notify("تم نسخ رابط لوحة المختبر");
+      } catch {
+        notify(`رابط لوحة المختبر: ${window.location.href}`);
+      }
+    });
+    $("#copyActionsUrl").addEventListener("click", async () => {
+      try {
+        await navigator.clipboard.writeText(actionsSpecUrl);
+        notify("تم نسخ رابط مخطط ChatGPT Actions");
+      } catch {
+        notify("تعذّر النسخ — نزّل المخطط واستورده من ملف");
+      }
+    });
+
+    refreshStatus();
+    setInterval(refreshStatus, 5000);
+    setInterval(refreshScreenshot, 1500);
+
+    $$(".nav-item").forEach(item => item.addEventListener("click", event => {
+      event.preventDefault();
+      $$(".nav-item").forEach(nav => nav.classList.remove("active"));
+      item.classList.add("active");
+      const destination = item.getAttribute("href");
+      if (destination === "#logs" || destination === "#upload" || destination === "#device" || destination === "#chatgptIntegration") {
+        $(destination).scrollIntoView({ behavior: "smooth", block: "center" });
+      } else {
+        window.scrollTo({ top: 0, behavior: "smooth" });
+      }
+    }));
+  </script>
+</body>
+</html>

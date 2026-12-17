@@ -1,0 +1,29 @@
+[Unit]
+Description=Sahaba Android lab API
+After=network-online.target docker.service
+Wants=network-online.target
+Requires=docker.service
+
+[Service]
+Type=simple
+User=sahaba
+Group=sahaba
+WorkingDirectory=/opt/sahaba
+Environment=HOME=/var/lib/sahaba
+Environment=HOST=127.0.0.1
+Environment=PORT=3000
+Environment=PUBLIC_URL=https://android-lab.example.com
+Environment=ANDROID_ADB_HOST=127.0.0.1:5555
+EnvironmentFile=-/etc/sahaba/sahaba.env
+StateDirectory=sahaba
+ExecStart=/usr/bin/env node /opt/sahaba/server.js
+Restart=on-failure
+RestartSec=3
+NoNewPrivileges=true
+PrivateTmp=true
+ProtectHome=true
+ProtectSystem=strict
+ReadWritePaths=/opt/sahaba/uploads /var/lib/sahaba
+
+[Install]
+WantedBy=multi-user.target
