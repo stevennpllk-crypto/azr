@@ -33,6 +33,7 @@ jobs:
             git checkout --orphan gh-pages
           fi
           git rm -rf .
+          rm -rf _site
           cp -R "$RUNNER_TEMP/pages/." .
           git add -A
           git commit -m "Publish website from ${GITHUB_SHA}"
