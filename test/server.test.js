@@ -16,21 +16,27 @@ test("API serves the dashboard and rejects invalid emulator commands", async t =
 const args = process.argv.slice(2);
 const fs = require("node:fs");
 fs.appendFileSync(process.env.ADB_TRACE, JSON.stringify(args) + "\\n");
+const trace = fs.readFileSync(process.env.ADB_TRACE, "utf8").split("\\n").filter(Boolean).map(line => JSON.parse(line));
 if (args[0] === "connect") {
   console.log("connected to " + args[1]);
 } else if (args[0] === "-s") {
   const command = args.slice(2);
   if (command[0] === "get-state") console.log("device");
   else if (command[0] === "shell" && command[1] === "getprop") console.log("1");
-  else if (command[0] === "shell" && command[1] === "settings") {
-    const trace = fs.readFileSync(process.env.ADB_TRACE, "utf8");
-    console.log(trace.includes("airplane_mode_on") ? "1" : "0");
+  else if (command[0] === "shell" && command[1] === "settings" && command[2] === "get") {
+    const [, , , namespace, key] = command;
+    const setting = trace.filter(call => {
+      const index = call.indexOf("put");
+      return index >= 0 && call[index + 1] === namespace && call[index + 2] === key;
+    }).at(-1);
+    console.log(setting ? setting.at(-1) : namespace === "system" ? "en-US" : "0");
   }
   else if (command[0] === "shell" && command[1] === "uiautomator") console.log("UI hierchary dumped to: /sdcard/window.xml");
   else if (command[0] === "shell" && command[1] === "cat") console.log("<hierarchy><node text=\\"Example app\\" bounds=\\"[0,0][393,852]\\" /></hierarchy>");
   else if (command[0] === "shell" && command[1] === "wm") {
-    const trace = fs.readFileSync(process.env.ADB_TRACE, "utf8");
-    console.log(trace.includes("360x800") ? "Physical size: 393x852\\nOverride size: 360x800" : "Physical size: 393x852");
+    const sizes = trace.filter(call => call.includes("wm") && call.includes("size"))
+      .map(call => call[call.indexOf("size") + 1]).filter(Boolean);
+    console.log(sizes.at(-1) === "360x800" ? "Physical size: 393x852\\nOverride size: 360x800" : "Physical size: 393x852");
   }
   else if (command[0] === "logcat") console.log("12-17 14:40:00.000 123 456 E/AndroidRuntime: simulated test error");
   else if (command[0] === "exec-out") process.stdout.write(Buffer.from([137, 80, 78, 71, 13, 10, 26, 10]));
@@ -85,6 +91,7 @@ if (args[0] === "connect") {
   const statusBody = await status.json();
   assert.equal(statusBody.connected, true);
   assert.equal(statusBody.chatgptActionsReady, true);
+  assert.equal(statusBody.locale, "en-US");
   assert.equal(statusBody.width, 393);
   assert.equal(statusBody.height, 852);
 
@@ -111,6 +118,14 @@ if (args[0] === "connect") {
     body: JSON.stringify({ x: 15, y: 25 }),
   });
   assert.equal(actionTap.status, 200);
+
+  const actionLocale = await fetch(`${baseUrl}/api/ai/locale`, {
+    method: "POST",
+    headers: { authorization: `Bearer ${actionKey}`, "content-type": "application/json" },
+    body: JSON.stringify({ locale: "fr-FR" }),
+  });
+  assert.equal(actionLocale.status, 200);
+  assert.equal((await actionLocale.json()).locale, "fr-FR");
 
   const unknownAction = await fetch(`${baseUrl}/api/ai/unlisted`, {
     headers: { authorization: `Bearer ${actionKey}` },
@@ -161,6 +176,24 @@ if (args[0] === "connect") {
   const offlineStatus = await fetch(`${baseUrl}/api/status`);
   assert.equal((await offlineStatus.json()).network, "offline");
 
+  const locale = await fetch(`${baseUrl}/api/locale`, {
+    method: "POST",
+    headers: { "content-type": "application/json" },
+    body: JSON.stringify({ locale: "ar-SA" }),
+  });
+  assert.equal(locale.status, 200);
+  assert.equal((await locale.json()).locale, "ar-SA");
+  const localeStatus = await fetch(`${baseUrl}/api/status`);
+  assert.equal((await localeStatus.json()).locale, "ar-SA");
+
+  const reset = await fetch(`${baseUrl}/api/reset`, { method: "POST" });
+  assert.equal(reset.status, 200);
+  assert.deepEqual(await reset.json(), { reset: true, rebooting: true });
+  const resetStatus = await fetch(`${baseUrl}/api/status`);
+  const resetStatusBody = await resetStatus.json();
+  assert.equal(resetStatusBody.locale, "en-US");
+  assert.equal(resetStatusBody.network, "online");
+
   const invalidRequests = [
     ["/api/run", { packageName: "bad;command" }],
     ["/api/tap", { x: -1, y: 1 }],
@@ -168,6 +201,7 @@ if (args[0] === "connect") {
     ["/api/device-action", { action: "shell" }],
     ["/api/display", { resolution: "10000x1" }],
     ["/api/network", { state: "airplane" }],
+    ["/api/locale", { locale: "xx-YY" }],
   ];
   for (const [endpoint, body] of invalidRequests) {
     const response = await fetch(`${baseUrl}${endpoint}`, {
@@ -192,5 +226,8 @@ if (args[0] === "connect") {
   assert.ok(adbCalls.some(args => args.includes("swipe") && args.includes("100")));
   assert.ok(adbCalls.some(args => args.includes("wm") && args.includes("360x800")));
   assert.ok(adbCalls.some(args => args.includes("airplane_mode_on") && args.includes("1")));
+  assert.ok(adbCalls.some(args => args.includes("system_locales") && args.includes("ar-SA")));
+  assert.ok(adbCalls.some(args => args.includes("system_locales") && args.includes("en-US")));
+  assert.ok(adbCalls.some(args => args.includes("reboot")));
   assert.ok(adbCalls.some(args => args.includes("uiautomator") && args.includes("dump")));
 });

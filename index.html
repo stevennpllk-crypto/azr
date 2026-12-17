@@ -406,10 +406,10 @@
               <div class="config-grid">
                 <div class="config-field"><label for="androidVersion">إصدار Android</label><select id="androidVersion" disabled><option>Android 14</option></select></div>
                 <div class="config-field"><label for="screenSize">دقة الشاشة</label><select id="screenSize" data-current="393x852"><option value="393x852">393 × 852 · FHD+</option><option value="360x800">360 × 800 · HD+</option><option value="432x960">432 × 960 · QHD+</option></select></div>
-                <div class="config-field"><label for="locale">اللغة والمنطقة</label><select id="locale" disabled><option>حسب صورة المحاكي</option></select></div>
+                <div class="config-field"><label for="locale">اللغة والمنطقة</label><select id="locale" data-current="en-US"><option value="ar-SA">العربية · السعودية</option><option value="en-US">English · United States</option><option value="fr-FR">Français · France</option></select></div>
                 <div class="config-field"><label for="network">اتصال الشبكة</label><select id="network" data-current="online"><option value="online">متصل بالإنترنت</option><option value="offline">غير متصل · وضع الطيران</option></select></div>
               </div>
-              <div class="config-note"><svg width="12" height="12" viewBox="0 0 24 24" fill="none"><circle cx="12" cy="12" r="9" stroke="currentColor" stroke-width="1.7"/><path d="M12 11v5m0-8h.01" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"/></svg>الدقة والشبكة تطبّقان فورًا؛ إصدار Android واللغة من صورة المحاكي</div>
+              <div class="config-note"><svg width="12" height="12" viewBox="0 0 24 24" fill="none"><circle cx="12" cy="12" r="9" stroke="currentColor" stroke-width="1.7"/><path d="M12 11v5m0-8h.01" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"/></svg>تُطبّق الدقة والشبكة واللغة على المحاكي المتصل</div>
             </article>
           </div>
         </section>
@@ -541,6 +541,11 @@
           }
           sizeSelect.value = selectedOption.value;
           sizeSelect.dataset.current = selectedOption.value;
+          const localeSelect = $("#locale");
+          if (status.locale && [...localeSelect.options].some(option => option.value === status.locale)) {
+            localeSelect.value = status.locale;
+            localeSelect.dataset.current = status.locale;
+          }
           $("#network").value = status.network || "online";
           $("#network").dataset.current = status.network || "online";
           await Promise.all([refreshScreenshot(), refreshLogs()]);
@@ -664,6 +669,25 @@
       } catch (error) {
         select.value = select.dataset.current;
         notify(`تعذر تغيير حالة الشبكة: ${error.message}`);
+      } finally {
+        select.disabled = false;
+      }
+    });
+
+    $("#locale").addEventListener("change", async event => {
+      const select = event.currentTarget;
+      if (!emulatorConnected) {
+        select.value = select.dataset.current;
+        return notify("اتصل بالمحاكي أولًا لتغيير اللغة");
+      }
+      select.disabled = true;
+      try {
+        await api("/api/locale", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ locale: select.value }) });
+        select.dataset.current = select.value;
+        notify("تم تطبيق لغة المحاكي");
+      } catch (error) {
+        select.value = select.dataset.current;
+        notify(`تعذر تغيير اللغة: ${error.message}`);
       } finally {
         select.disabled = false;
       }
@@ -889,10 +913,21 @@
     $("#refreshBtn").addEventListener("click", async () => {
       if (!emulatorConnected) return notify("شغّل حاوية المحاكي واتصل بها أولًا");
       try {
-        await api("/api/reboot", { method: "POST" });
+        await api("/api/reset", { method: "POST" });
         running = false;
-        setConnectionState(false, "جارٍ إعادة تشغيل المحاكي");
-        notify("أُرسل أمر إعادة تشغيل المحاكي");
+        $("#screenSize").value = "393x852";
+        $("#screenSize").dataset.current = "393x852";
+        $("#locale").value = "en-US";
+        $("#locale").dataset.current = "en-US";
+        $("#network").value = "online";
+        $("#network").dataset.current = "online";
+        const runButton = $("#runBtn");
+        runButton.innerHTML = '<svg width="14" height="14" viewBox="0 0 24 24" fill="currentColor"><path d="M7 4.8c0-.8.9-1.3 1.6-.9l11 6.5a1.8 1.8 0 0 1 0 3.1l-11 6.5c-.7.4-1.6-.1-1.6-.9V4.8Z"/></svg><span>تشغيل التطبيق</span>';
+        runButton.classList.remove("danger");
+        currentLogs = [];
+        renderLogs();
+        setConnectionState(false, "جارٍ إعادة تعيين المحاكي وإعادة تشغيله");
+        notify("أُعيدت إعدادات المحاكي إلى الافتراضي وجارٍ تشغيله");
       } catch (error) {
         notify(`تعذرت إعادة التشغيل: ${error.message}`);
       }

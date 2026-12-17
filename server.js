@@ -185,7 +185,7 @@ async function route(request, response) {
     const actionPath = url.pathname.slice("/api/ai".length);
     const allowedActions = new Set([
       "/status", "/screen", "/logs", "/logs/clear", "/install", "/run", "/stop",
-      "/tap", "/swipe", "/device-action", "/display", "/network",
+      "/tap", "/swipe", "/device-action", "/display", "/network", "/locale", "/reset",
     ]);
     if (!allowedActions.has(actionPath)) {
       sendJson(response, 404, { error: "Not found" });
@@ -221,12 +221,17 @@ async function route(request, response) {
       const screenSizes = [...(await adb(["shell", "wm", "size"])).stdout.matchAll(/(?:Physical|Override) size:\s*(\d+)x(\d+)/g)];
       const screen = screenSizes.at(-1);
       const airplaneMode = (await adb(["shell", "settings", "get", "global", "airplane_mode_on"])).stdout.trim() === "1";
+      const configuredLocale = (await adb(["shell", "settings", "get", "system", "system_locales"])).stdout.trim();
+      const locale = configuredLocale && configuredLocale !== "null"
+        ? configuredLocale
+        : (await adb(["shell", "getprop", "persist.sys.locale"])).stdout.trim() || "en-US";
       sendJson(response, 200, {
         connected: state === "device" && booted,
         state,
         container,
         chatgptActionsReady: chatgptApiKey.length >= 32,
         network: airplaneMode ? "offline" : "online",
+        locale,
         width: screen ? Number(screen[1]) : 393,
         height: screen ? Number(screen[2]) : 852,
         message: booted ? "Android emulator is ready" : "Android emulator is booting",
@@ -373,6 +378,27 @@ async function route(request, response) {
     await adb(["shell", "settings", "put", "global", "airplane_mode_on", offline ? "1" : "0"]);
     await adb(["shell", "am", "broadcast", "-a", "android.intent.action.AIRPLANE_MODE", "--ez", "state", String(offline)]);
     sendJson(response, 200, { updated: true, state: body.state });
+    return;
+  }
+
+  if (request.method === "POST" && url.pathname === "/api/locale") {
+    const body = await readJson(request);
+    const locales = new Set(["ar-SA", "en-US", "fr-FR"]);
+    if (!locales.has(body.locale)) throw fail(400, "Unsupported Android locale");
+    await adb(["shell", "settings", "put", "system", "system_locales", body.locale]);
+    await adb(["shell", "am", "broadcast", "-a", "android.intent.action.LOCALE_CHANGED"]);
+    sendJson(response, 200, { updated: true, locale: body.locale });
+    return;
+  }
+
+  if (request.method === "POST" && url.pathname === "/api/reset") {
+    await adb(["shell", "wm", "size", "reset"]);
+    await adb(["shell", "settings", "put", "system", "system_locales", "en-US"]);
+    await adb(["shell", "settings", "put", "global", "airplane_mode_on", "0"]);
+    await adb(["shell", "am", "broadcast", "-a", "android.intent.action.AIRPLANE_MODE", "--ez", "state", "false"]);
+    await adb(["logcat", "-c"]);
+    await adb(["reboot"]);
+    sendJson(response, 200, { reset: true, rebooting: true });
     return;
   }
 
