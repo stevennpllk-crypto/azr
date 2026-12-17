@@ -315,6 +315,37 @@ paths:
           $ref: "#/components/responses/InvalidRequest"
         "401":
           $ref: "#/components/responses/Unauthorized"
+  /api/ai/locale:
+    post:
+      operationId: setEmulatorLocale
+      summary: Change the Android system language
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [locale]
+              properties:
+                locale:
+                  type: string
+                  enum: [ar-SA, en-US, fr-FR]
+      responses:
+        "200":
+          description: Android locale changed
+        "400":
+          $ref: "#/components/responses/InvalidRequest"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+  /api/ai/reset:
+    post:
+      operationId: resetEmulator
+      summary: Restore default emulator settings and reboot
+      responses:
+        "200":
+          description: Emulator reset and reboot started
+        "401":
+          $ref: "#/components/responses/Unauthorized"
 components:
   securitySchemes:
     bearerAuth:
@@ -323,7 +354,7 @@ components:
   schemas:
     Status:
       type: object
-      required: [connected, width, height, network, message]
+      required: [connected, width, height, network, locale, message]
       properties:
         connected:
           type: boolean
@@ -334,6 +365,8 @@ components:
         network:
           type: string
           enum: [online, offline]
+        locale:
+          type: string
         message:
           type: string
   responses:
